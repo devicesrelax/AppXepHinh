@@ -1,0 +1,21 @@
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Build outputs & packaged installers (kept locally in dist/)
+build/
+dist/
+*.spec
+
+# Android build intermediates & signing keys (never commit private keys!)
+android_app/build/
+*.jks
+*.keystore
+
+# Local machine helper scripts & OS files
+cai_driver_may_ao.bat
+.DS_Store
+Thumbs.db

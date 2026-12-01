@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Xếp Hình Trượt Tuổi Thơ</title>
+<style>
+  :root {
+    --bar-bg: #f8fafc;
+    --bar-border: #cbd5e1;
+    --btn-bg: #ffffff;
+    --btn-text: #1e293b;
+    --accent: #2563eb;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #083b96;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Top Compact Mobile Toolbar */
+  .toolbar {
+    background: var(--bar-bg);
+    border-bottom: 1px solid var(--bar-border);
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    z-index: 10;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  }
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+  }
+  button, select {
+    appearance: none;
+    -webkit-appearance: none;
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    padding: 6px 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.15;
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    white-space: nowrap;
+  }
+  button:active {
+    transform: scale(0.96);
+    background: #eff6ff;
+  }
+  button.active {
+    background: #dbeafe;
+    border-color: #2563eb;
+    color: #1d4ed8;
+  }
+  select {
+    padding-right: 20px;
+    background-image: linear-gradient(45deg, transparent 50%, #475569 50%),
+                      linear-gradient(135deg, #475569 50%, transparent 50%);
+    background-position: calc(100% - 11px) 50%, calc(100% - 6px) 50%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .grow { flex: 1 1 auto; min-width: 0; }
+
+  /* Main Board Canvas Area */
+  .stage {
+    flex: 1 1 auto;
+    position: relative;
+    width: 100%;
+    min-height: 0;
+    touch-action: none;
+  }
+  #boardCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Bottom Status Footer */
+  .footer {
+    background: #0f172a;
+    color: #cbd5e1;
+    border-top: 1px solid #1e293b;
+    padding: 5px 10px;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .record-badge {
+    color: #fde047;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /* Modals (Cropper & Victory) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 13, 22, 0.82);
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+  .modal-card {
+    background: #ffffff;
+    border-radius: 14px;
+    width: 100%;
+    max-width: 440px;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+  }
+  .modal-header {
+    padding: 11px 14px;
+    font-weight: 700;
+    font-size: 15px;
+    color: #0f172a;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-body {
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .crop-hint {
+    font-size: 11.5px;
+    color: #475569;
+    margin: 0;
+  }
+  .crop-stage {
+    width: 100%;
+    height: 52vh;
+    max-height: 390px;
+    background: #1e222b;
+    border-radius: 8px;
+    overflow: hidden;
+    touch-action: none;
+  }
+  #cropCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .crop-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .crop-controls input[type="range"] {
+    flex: 1;
+    accent-color: #2563eb;
+  }
+  .modal-actions {
+    padding: 10px 12px;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .btn-primary {
+    background: #1976d2;
+    border-color: #1976d2;
+    color: #ffffff;
+    padding: 8px 16px;
+  }
+  .btn-primary:active {
+    background: #1565c0;
+  }
+
+  .win-body {
+    padding: 18px 16px;
+    text-align: center;
+    color: #1e293b;
+  }
+  .win-emoji {
+    font-size: 42px;
+    margin-bottom: 6px;
+  }
+  .win-title {
+    font-size: 18px;
+    font-weight: 800;
+    margin: 0 0 8px;
+  }
+  .win-stats {
+    background: #f1f5f9;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 6px;
+  }
+  .win-record {
+    color: #d97706;
+    font-weight: 700;
+    font-size: 13.5px;
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="bar-row">
+    <button id="btnPick" type="button">📂 Ảnh</button>
+    <button id="btnCrop" type="button">✂️ Cắt</button>
+    <select id="presetSelect" class="grow" aria-label="Chọn tranh mẫu"></select>
+    <button id="btnShuffle" type="button">🔀 Xáo</button>
+    <button id="btnUndo" type="button" title="Hoàn tác">↩️</button>
+  </div>
+  <div class="bar-row">
+    <select id="gridSelect" aria-label="Cỡ lưới">
+      <option value="5x3">3×5 Chuẩn</option>
+      <option value="3x3">3×3 Dễ</option>
+      <option value="4x3">3×4 Vừa</option>
+      <option value="5x4">4×5 Khó</option>
+      <option value="6x4">4×6 Siêu khó</option>
+    </select>
+    <select id="themeSelect" class="grow" aria-label="Màu khung">
+      <option value="Kem Cổ Điển">Kem Cổ Điển</option>
+      <option value="Xanh Tuổi Thơ">Xanh Tuổi Thơ</option>
+      <option value="Hồng Kỷ Niệm">Hồng Kỷ Niệm</option>
+      <option value="Tối Hiện Đại">Tối Hiện Đại</option>
+    </select>
+    <button id="btnPeek" type="button" title="Giữ để soi tranh gốc">👁️</button>
+    <button id="btnNum" type="button">123</button>
+    <button id="btnSound" type="button" class="active">🔊</button>
+  </div>
+</div>
+
+<div class="stage">
+  <canvas id="boardCanvas"></canvas>
+</div>
+
+<div class="footer">
+  <span>💡 Chạm hoặc vuốt mảnh ghép • Giữ ảnh mẫu để soi</span>
+  <span id="recordLabel" class="record-badge">🏆 Kỷ lục (3x5): --</span>
+</div>
+
+<input id="fileInput" type="file" accept="image/*" style="display:none" />
+
+<!-- Crop Modal -->
+<div id="cropModal" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span id="cropHeaderTitle">✂️ Căn chỉnh vùng ảnh</span>
+    </div>
+    <div class="modal-body">
+      <p class="crop-hint">Kéo 1 ngón để di chuyển khung • Chụm 2 ngón hoặc kéo thanh trượt để thu phóng.</p>
+      <div class="crop-stage">
+        <canvas id="cropCanvas"></canvas>
+      </div>
+      <div class="crop-controls">
+        <span style="font-size:12px;color:#475569">Vùng lấy:</span>
+        <input id="cropSlider" type="range" min="25" max="100" value="100" />
+        <button id="btnRotate" type="button">↻ 90°</button>
+        <button id="btnCropReset" type="button">Giữa</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button id="btnCropCancel" type="button">Hủy</button>
+      <button id="btnCropApply" type="button" class="btn-primary">Áp dụng ảnh</button>
+    </div>
+  </div>
+</div>
+
+<!-- Victory Modal -->
+<div id="winModal" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="win-body">
+      <div class="win-emoji">🎉</div>
+      <h3 class="win-title">Hoàn thành bức tranh!</h3>
+      <div id="winStats" class="win-stats"></div>
+      <div id="winBadge" class="win-record"></div>
+    </div>
+    <div class="modal-actions">
+      <button id="btnWinAdmire" type="button">Ngắm tranh</button>
+      <button id="btnWinAgain" type="button" class="btn-primary">🔀 Chơi ván mới</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const THEMES = {
+    "Kem Cổ Điển": {
+      tabletopTop: "#0D5BD9", tabletopBottom: "#083B96",
+      plasticMain: "#EAE3CE", plasticLight: "#FAF6EB", plasticDark: "#B8AF96",
+      recessWell: "#0942A6", inkPrimary: "#22201C", inkSecondary: "#5A5345"
+    },
+    "Xanh Tuổi Thơ": {
+      tabletopTop: "#1E293B", tabletopBottom: "#0F172A",
+      plasticMain: "#BFE6F7", plasticLight: "#E3F5FE", plasticDark: "#7FB3CC",
+      recessWell: "#152033", inkPrimary: "#102A43", inkSecondary: "#334E68"
+    },
+    "Hồng Kỷ Niệm": {
+      tabletopTop: "#2D1B3D", tabletopBottom: "#1A1026",
+      plasticMain: "#FAD4DF", plasticLight: "#FFF0F5", plasticDark: "#C996A5",
+      recessWell: "#231430", inkPrimary: "#3B1222", inkSecondary: "#6E344B"
+    },
+    "Tối Hiện Đại": {
+      tabletopTop: "#111318", tabletopBottom: "#090A0D",
+      plasticMain: "#2B303B", plasticLight: "#3E4554", plasticDark: "#181B22",
+      recessWell: "#0D0F14", inkPrimary: "#F1F5F9", inkSecondary: "#94A3B8"
+    }
+  };
+
+  const PRESETS = [
+    { id: "p0", title: "七龙珠 (7) - Ảnh Gốc", url: "presets/ngoc_rong_goc.png" },
+    { id: "p1", title: "Ngọc Rồng Tuổi Thơ", url: "presets/ngoc_rong_tuoi_tho.png" },
+    { id: "p2", title: "Hoàng Hôn Trên Biển", url: "presets/hoang_hon_bien.png" },
+    { id: "p3", title: "Du Hành Vũ Trụ", url: "presets/du_hanh_vu_tru.png" }
+  ];
+
+  const STORAGE_KEY = "xephinh_tuoitho_v1";
+  const CUSTOM_IMG_KEY = "xephinh_custom_img_v1";
+  const EMPTY = -1;
+  const PARKING_KEY = "-1,0";
+  const posKey = (r, c) => `${r},${c}`;
+
+  /* --- WebAudio Plastic Click & Victory Synthesizer --- */
+  class SoundEngine {
+    constructor() {
+      this.enabled = true;
+      this.ctx = null;
+    }
+    _ensureCtx() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === "suspended") {
+        this.ctx.resume().catch(() => {});
+      }
+    }
+    playSlide() {
+      if (!this.enabled) return;
+      if (window.AndroidBridge && window.AndroidBridge.vibrate) {
+        window.AndroidBridge.vibrate(9);
+      }
+      try {
+        this._ensureCtx();
+        if (!this.ctx) return;
+        const t0 = this.ctx.currentTime;
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc1.type = "triangle";
+        osc2.type = "sine";
+        osc1.frequency.setValueAtTime(1060, t0);
+        osc1.frequency.exponentialRampToValueAtTime(420, t0 + 0.03);
+        osc2.frequency.setValueAtTime(2260, t0);
+        gain.gain.setValueAtTime(0.24, t0);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.034);
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc1.start(t0);
+        osc2.start(t0);
+        osc1.stop(t0 + 0.036);
+        osc2.stop(t0 + 0.036);
+      } catch (_) {}
+    }
+    playWin() {
+      if (!this.enabled) return;
+      if (window.AndroidBridge && window.AndroidBridge.vibrate) {
+        window.AndroidBridge.vibrate(45);
+      }
+      try {
+        this._ensureCtx();
+        if (!this.ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const t0 = this.ctx.currentTime + idx * 0.105;
+          const dur = idx === 3 ? 0.28 : 0.11;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, t0);
+          gain.gain.setValueAtTime(0.25, t0);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.01);
+        });
+      } catch (_) {}
+    }
+  }
+
+  /* --- Puzzle Model (Rows x Cols + Top-Left Parking Slot (-1,0)) --- */
+  class SlidingPuzzle {
+    constructor(rows = 5, cols = 3) {
+      this.rows = rows;
+      this.cols = cols;
+      this.board = new Map();
+      this.emptyPos = [-1, 0];
+      this.moveCount = 0;
+      this.undoStack = [];
+      this.resetSolved();
+    }
+    isValidPos(r, c) {
+      if (r === -1 && c === 0) return true;
+      return r >= 0 && r < this.rows && c >= 0 && c < this.cols;
+    }
+    allPositions() {
+      const out = [[-1, 0]];
+      for (let r = 0; r < this.rows; r++) {
+        for (let c = 0; c < this.cols; c++) out.push([r, c]);
+      }
+      return out;
+    }
+    resetSolved() {
+      this.board.clear();
+      this.board.set(PARKING_KEY, EMPTY);
+      for (let r = 0; r < this.rows; r++) {
+        for (let c = 0; c < this.cols; c++) {
+          this.board.set(posKey(r, c), r * this.cols + c);
+        }
+      }
+      this.emptyPos = [-1, 0];
+      this.moveCount = 0;
+      this.undoStack = [];
+    }
+    isSolved() {
+      if (this.emptyPos[0] !== -1 || this.emptyPos[1] !== 0) return false;
+      for (let r = 0; r < this.rows; r++) {
+        for (let c = 0; c < this.cols; c++) {
+          if (this.board.get(posKey(r, c)) !== r * this.cols + c) return false;
+        }
+      }
+      return true;
+    }
+    canSlide(tr, tc) {
+      if (!this.isValidPos(tr, tc)) return false;
+      const [er, ec] = this.emptyPos;
+      if (tr === er && tc === ec) return false;
+      if (tc === ec) {
+        const step = tr > er ? 1 : -1;
+        for (let r = er + step; r !== tr + step; r += step) {
+          if (!this.isValidPos(r, tc)) return false;
+        }
+        return true;
+      }
+      if (tr === er) {
+        const step = tc > ec ? 1 : -1;
+        for (let c = ec + step; c !== tc + step; c += step) {
+          if (!this.isValidPos(tr, c)) return false;
+        }
+        return true;
+      }
+      return false;
+    }
+    slideAt(tr, tc, record = true) {
+      if (!this.canSlide(tr, tc)) return null;
+      const [er, ec] = this.emptyPos;
+      const prevEmpty = [er, ec];
+      const tilesMoved = [];
+
+      if (tc === ec) {
+        const step = tr > er ? 1 : -1;
+        let curR = er;
+        while (curR !== tr) {
+          const nxtR = curR + step;
+          const tid = this.board.get(posKey(nxtR, tc));
+          this.board.set(posKey(curR, tc), tid);
+          tilesMoved.push({ tid, from: [nxtR, tc], to: [curR, tc] });
+          curR = nxtR;
+        }
+      } else {
+        const step = tc > ec ? 1 : -1;
+        let curC = ec;
+        while (curC !== tc) {
+          const nxtC = curC + step;
+          const tid = this.board.get(posKey(tr, nxtC));
+          this.board.set(posKey(tr, curC), tid);
+          tilesMoved.push({ tid, from: [tr, nxtC], to: [tr, curC] });
+          curC = nxtC;
+        }
+      }
+
+      this.board.set(posKey(tr, tc), EMPTY);
+      this.emptyPos = [tr, tc];
+      if (record) {
+        this.moveCount += tilesMoved.length;
+        this.undoStack.push({ tilesMoved, prevEmpty, newEmpty: [tr, tc] });
+      }
+      return { tilesMoved, prevEmpty, newEmpty: [tr, tc] };
+    }
+    slideDirection(dr, dc) {
+      const [er, ec] = this.emptyPos;
+      const sr = er - dr;
+      const sc = ec - dc;
+      if (this.canSlide(sr, sc)) return this.slideAt(sr, sc, true);
+      return null;
+    }
+    undo() {
+      if (!this.undoStack.length) return null;
+      const last = this.undoStack.pop();
+      const rev = [];
+      for (let i = last.tilesMoved.length - 1; i >= 0; i--) {
+        const item = last.tilesMoved[i];
+        this.board.set(posKey(item.from[0], item.from[1]), item.tid);
+        rev.push({ tid: item.tid, from: item.to, to: item.from });
+      }
+      this.board.set(posKey(last.prevEmpty[0], last.prevEmpty[1]), EMPTY);
+      this.emptyPos = [...last.prevEmpty];
+      this.moveCount = Math.max(0, this.moveCount - last.tilesMoved.length);
+      return { tilesMoved: rev };
+    }
+    shuffle() {
+      const total = this.rows * this.cols;
+      const steps = Math.max(140, total * 22);
+      for (let attempt = 0; attempt < 5; attempt++) {
+        this.resetSolved();
+        this.slideAt(0, 0, false);
+        let prev = null;
+        for (let i = 0; i < steps; i++) {
+          const [er, ec] = this.emptyPos;
+          const cands = [];
+          for (const [nr, nc] of [[er-1,ec],[er+1,ec],[er,ec-1],[er,ec+1]]) {
+            if (nr >= 0 && nr < this.rows && nc >= 0 && nc < this.cols) {
+              if (!prev || nr !== prev[0] || nc !== prev[1]) cands.push([nr, nc]);
+            }
+          }
+          const pick = cands[Math.floor(Math.random() * cands.length)];
+          prev = [er, ec];
+          this.slideAt(pick[0], pick[1], false);
+        }
+        while (this.emptyPos[0] > 0) this.slideAt(this.emptyPos[0] - 1, this.emptyPos[1], false);
+        while (this.emptyPos[1] > 0) this.slideAt(this.emptyPos[0], this.emptyPos[1] - 1, false);
+        this.slideAt(-1, 0, false);
+
+        let displaced = 0;
+        for (let r = 0; r < this.rows; r++) {
+          for (let c = 0; c < this.cols; c++) {
+            if (this.board.get(posKey(r, c)) !== r * this.cols + c) displaced++;
+          }
+        }
+        if (displaced >= Math.max(3, Math.floor((total - 1) / 2))) break;
+      }
+      this.moveCount = 0;
+      this.undoStack = [];
+    }
+  }
+
+  /* --- Application State --- */
+  const sfx = new SoundEngine();
+  let config = loadJson(STORAGE_KEY, {
+    rows: 5,
+    cols: 3,
+    theme: "Kem Cổ Điển",
+    sound: true,
+    selectedPreset: "p0",
+    records: {}
+  });
+  sfx.enabled = config.sound !== false;
+
+  let puzzle = new SlidingPuzzle(config.rows || 5, config.cols || 3);
+  let rawSourceImg = null;      // HTMLImageElement or HTMLCanvasElement
+  let croppedArtwork = null;    // HTMLCanvasElement sized (cols*220) x (rows*220)
+  let currentTitle = "七龙珠 (7)";
+  let showNumbers = false;
+  let peekFull = false;
+  let elapsedSec = 0;
+  let timerRunning = false;
+  let timerHandle = null;
+
+  // Animation map
+  let animMap = new Map();
+  let animStart = 0;
+  const ANIM_MS = 105;
+
+  // DOM Elements
+  const boardCanvas = document.getElementById("boardCanvas");
+  const bctx = boardCanvas.getContext("2d");
+  const presetSelect = document.getElementById("presetSelect");
+  const gridSelect = document.getElementById("gridSelect");
+  const themeSelect = document.getElementById("themeSelect");
+  const btnPick = document.getElementById("btnPick");
+  const btnCrop = document.getElementById("btnCrop");
+  const btnShuffle = document.getElementById("btnShuffle");
+  const btnUndo = document.getElementById("btnUndo");
+  const btnPeek = document.getElementById("btnPeek");
+  const btnNum = document.getElementById("btnNum");
+  const btnSound = document.getElementById("btnSound");
+  const recordLabel = document.getElementById("recordLabel");
+  const fileInput = document.getElementById("fileInput");
+
+  function loadJson(key, fallback) {
+    try {
+      const s = localStorage.getItem(key);
+      return s ? Object.assign({}, fallback, JSON.parse(s)) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+  function saveConfig() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); } catch (_) {}
+  }
+
+  function centerCropToCanvas(img, cols, rows, tilePx = 220) {
+    const iw = img.width, ih = img.height;
+    const ratio = cols / rows;
+    let cw, ch, x0, y0;
+    if (iw / ih > ratio) {
+      ch = ih; cw = ih * ratio;
+      x0 = (iw - cw) / 2; y0 = 0;
+    } else {
+      cw = iw; ch = iw / ratio;
+      x0 = 0; y0 = (ih - ch) / 2;
+    }
+    const out = document.createElement("canvas");
+    out.width = cols * tilePx;
+    out.height = rows * tilePx;
+    const ctx = out.getContext("2d");
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, x0, y0, cw, ch, 0, 0, out.width, out.height);
+    return out;
+  }
+
+  function loadImageUrl(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = url;
+    });
+  }
+
+  /* --- Board Geometry & Rendering --- */
+  let cachedGeo = null;
+  function computeGeometry(W, H) {
+    const rows = puzzle.rows, cols = puzzle.cols;
+    const padX = 12, padY = 10;
+    const availW = Math.max(160, W - padX * 2);
+    const availH = Math.max(240, H - padY * 2);
+    const wUnits = cols + 0.88;
+    const hUnits = rows + 2.86;
+    const tsize = Math.min(availW / wUnits, availH / hUnits);
+    const fw = wUnits * tsize;
+    const fh = hUnits * tsize;
+    const fx = (W - fw) / 2;
+    const fy = (H - fh) / 2;
+    const gx = fx + 0.44 * tsize;
+    const gy = fy + 2.40 * tsize;
+
+    let refH = tsize * 2.0;
+    let refW = refH * (cols / rows);
+    const maxRefW = (cols - 0.90) * tsize;
+    if (refW > maxRefW) {
+      refW = maxRefW;
+      refH = refW * (rows / cols);
+    }
+    const refRect = {
+      x: gx + cols * tsize - refW,
+      y: fy + tsize * 0.24,
+      w: refW,
+      h: refH
+    };
+    return { fx, fy, fw, fh, gx, gy, tsize, refRect };
+  }
+
+  function cellRect(r, c, geo) {
+    const { gx, gy, tsize } = geo;
+    if (r === -1 && c === 0) {
+      return { x: gx, y: gy - tsize * 1.05, w: tsize, h: tsize };
+    }
+    return { x: gx + c * tsize, y: gy + r * tsize, w: tsize, h: tsize };
+  }
+
+  function roundRectPath(ctx, x, y, w, h, rad) {
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function drawRecessedWell(ctx, x, y, w, h, theme) {
+    const ox = x - 2, oy = y - 2, ow = w + 4, oh = h + 4;
+    ctx.fillStyle = theme.recessWell;
+    ctx.fillRect(ox, oy, ow, oh);
+
+    const gTop = ctx.createLinearGradient(ox, oy, ox, oy + 10);
+    gTop.addColorStop(0, "rgba(0,0,0,0.5)");
+    gTop.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = gTop;
+    ctx.fillRect(ox, oy, ow, Math.min(10, oh));
+
+    const gLeft = ctx.createLinearGradient(ox, oy, ox + 8, oy);
+    gLeft.addColorStop(0, "rgba(0,0,0,0.4)");
+    gLeft.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = gLeft;
+    ctx.fillRect(ox, oy, Math.min(8, ow), oh);
+
+    ctx.strokeStyle = theme.plasticDark;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(ox, oy, ow, oh);
+  }
+
+  function renderBoard(now = performance.now()) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const rect = boardCanvas.getBoundingClientRect();
+    const W = Math.max(10, rect.width);
+    const H = Math.max(10, rect.height);
+    if (boardCanvas.width !== Math.round(W * dpr) || boardCanvas.height !== Math.round(H * dpr)) {
+      boardCanvas.width = Math.round(W * dpr);
+      boardCanvas.height = Math.round(H * dpr);
+    }
+
+    bctx.save();
+    bctx.scale(dpr, dpr);
+
+    const theme = THEMES[config.theme] || THEMES["Kem Cổ Điển"];
+    const bg = bctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, theme.tabletopTop);
+    bg.addColorStop(1, theme.tabletopBottom);
+    bctx.fillStyle = bg;
+    bctx.fillRect(0, 0, W, H);
+
+    const geo = computeGeometry(W, H);
+    cachedGeo = geo;
+    const { fx, fy, fw, fh, gx, gy, tsize, refRect } = geo;
+    const rows = puzzle.rows, cols = puzzle.cols;
+
+    // Animation progress
+    let animProg = 1.0;
+    if (animMap.size > 0) {
+      const raw = Math.min(1, (now - animStart) / ANIM_MS);
+      animProg = 1 - Math.pow(1 - raw, 3);
+      if (raw >= 1) animMap.clear();
+    }
+    const solved = puzzle.isSolved() && animMap.size === 0;
+
+    // Drop shadow
+    roundRectPath(bctx, fx - 4, fy + 7, fw, fh, 14);
+    bctx.fillStyle = "rgba(0,0,0,0.38)";
+    bctx.fill();
+
+    // Plastic frame body
+    const bodyGrad = bctx.createLinearGradient(fx, fy, fx + fw, fy + fh);
+    bodyGrad.addColorStop(0, theme.plasticLight);
+    bodyGrad.addColorStop(0.28, theme.plasticMain);
+    bodyGrad.addColorStop(1, theme.plasticMain);
+    roundRectPath(bctx, fx, fy, fw, fh, 12);
+    bctx.fillStyle = bodyGrad;
+    bctx.fill();
+    bctx.lineWidth = 2;
+    bctx.strokeStyle = theme.plasticDark;
+    bctx.stroke();
+
+    roundRectPath(bctx, fx + 2.5, fy + 2.5, fw - 5, fh - 5, 10);
+    bctx.lineWidth = 1.2;
+    bctx.strokeStyle = "rgba(255,255,255,0.5)";
+    bctx.stroke();
+
+    // Reference thumbnail sticker
+    bctx.fillStyle = "#ffffff";
+    bctx.strokeStyle = theme.plasticDark;
+    bctx.lineWidth = 1.5;
+    bctx.fillRect(refRect.x - 2, refRect.y - 2, refRect.w + 4, refRect.h + 4);
+    bctx.strokeRect(refRect.x - 2, refRect.y - 2, refRect.w + 4, refRect.h + 4);
+    if (croppedArtwork) {
+      bctx.drawImage(croppedArtwork, refRect.x, refRect.y, refRect.w, refRect.h);
+    }
+
+    // Printed title & stats on top-left
+    const leftX = fx + tsize * 0.14;
+    const leftW = Math.max(70, refRect.x - leftX - 6);
+    const centerLeft = leftX + leftW / 2;
+
+    bctx.fillStyle = theme.inkPrimary;
+    bctx.textAlign = "center";
+    bctx.textBaseline = "middle";
+    bctx.font = `700 ${Math.max(12, Math.round(tsize * 0.25))}px system-ui, sans-serif`;
+    let dispTitle = currentTitle;
+    while (dispTitle.length > 4 && bctx.measureText(dispTitle).width > leftW) {
+      dispTitle = dispTitle.slice(0, -2) + "…";
+    }
+    bctx.fillText(dispTitle, centerLeft, fy + tsize * 0.48);
+
+    bctx.fillStyle = theme.inkSecondary;
+    bctx.font = `600 ${Math.max(10, Math.round(tsize * 0.17))}px system-ui, sans-serif`;
+    bctx.fillText(`( ${cols} × ${rows} )`, centerLeft, fy + tsize * 0.87);
+
+    const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
+    const ss = String(elapsedSec % 60).padStart(2, "0");
+    bctx.font = `700 ${Math.max(10, Math.round(tsize * 0.155))}px monospace`;
+    bctx.fillText(`Bước:${puzzle.moveCount} • ${mm}:${ss}`, centerLeft, fy + tsize * 1.18);
+
+    // Recessed Parking Slot & Main Grid Well
+    const parkR = cellRect(-1, 0, geo);
+    drawRecessedWell(bctx, parkR.x, parkR.y, parkR.w, parkR.h, theme);
+    drawRecessedWell(bctx, gx, gy, cols * tsize, rows * tsize, theme);
+
+    // Channel connecting (-1,0) and (0,0)
+    bctx.fillStyle = theme.recessWell;
+    bctx.fillRect(gx + 1.5, parkR.y + parkR.h - 2, tsize - 3, gy - (parkR.y + parkR.h) + 4);
+
+    // Draw Tiles
+    const gap = solved ? 0 : Math.max(1.1, tsize * 0.016);
+    if (croppedArtwork) {
+      const srcTileW = croppedArtwork.width / cols;
+      const srcTileH = croppedArtwork.height / rows;
+
+      for (const [r, c] of puzzle.allPositions()) {
+        const tid = puzzle.board.get(posKey(r, c));
+        if (tid === EMPTY) continue;
+
+        let cr;
+        const anim = animMap.get(tid);
+        if (anim && animProg < 1) {
+          const r1 = cellRect(anim.from[0], anim.from[1], geo);
+          const r2 = cellRect(anim.to[0], anim.to[1], geo);
+          cr = {
+            x: r1.x + (r2.x - r1.x) * animProg,
+            y: r1.y + (r2.y - r1.y) * animProg,
+            w: tsize,
+            h: tsize
+          };
+        } else {
+          cr = cellRect(r, c, geo);
+        }
+
+        const dx = cr.x + gap, dy = cr.y + gap, dw = cr.w - gap * 2, dh = cr.h - gap * 2;
+        const homeR = Math.floor(tid / cols);
+        const homeC = tid % cols;
+        bctx.drawImage(
+          croppedArtwork,
+          homeC * srcTileW, homeR * srcTileH, srcTileW, srcTileH,
+          dx, dy, dw, dh
+        );
+
+        if (!solved) {
+          bctx.strokeStyle = "rgba(255,255,255,0.55)";
+          bctx.lineWidth = 1.1;
+          bctx.beginPath();
+          bctx.moveTo(dx, dy + dh);
+          bctx.lineTo(dx, dy);
+          bctx.lineTo(dx + dw, dy);
+          bctx.stroke();
+
+          bctx.strokeStyle = "rgba(0,0,0,0.45)";
+          bctx.beginPath();
+          bctx.moveTo(dx, dy + dh);
+          bctx.lineTo(dx + dw, dy + dh);
+          bctx.lineTo(dx + dw, dy);
+          bctx.stroke();
+
+          if (showNumbers) {
+            const bs = Math.max(17, tsize * 0.25);
+            roundRectPath(bctx, dx + 3, dy + 3, bs, bs * 0.85, 4);
+            bctx.fillStyle = "rgba(0,0,0,0.68)";
+            bctx.fill();
+            bctx.fillStyle = "#ffffff";
+            bctx.font = `700 ${Math.max(9, Math.round(bs * 0.48))}px system-ui, sans-serif`;
+            bctx.fillText(String(tid + 1), dx + 3 + bs / 2, dy + 3 + (bs * 0.85) / 2 + 0.5);
+          }
+        }
+      }
+    }
+
+    if (peekFull && croppedArtwork) {
+      bctx.fillStyle = "rgba(0,0,0,0.25)";
+      bctx.fillRect(gx, gy, cols * tsize, rows * tsize);
+      bctx.drawImage(croppedArtwork, gx, gy, cols * tsize, rows * tsize);
+      bctx.strokeStyle = "#FFD54F";
+      bctx.lineWidth = 3;
+      bctx.strokeRect(gx, gy, cols * tsize, rows * tsize);
+    }
+
+    if (solved) {
+      bctx.strokeStyle = "#FFD54F";
+      bctx.lineWidth = 3.2;
+      bctx.strokeRect(gx - 1.5, gy - 1.5, cols * tsize + 3, rows * tsize + 3);
+    }
+
+    bctx.restore();
+    if (animMap.size > 0) requestAnimationFrame(renderBoard);
+  }
+
+  function triggerSlideAnimation(move, checkWin = true) {
+    animMap.clear();
+    for (const item of move.tilesMoved) {
+      animMap.set(item.tid, { from: item.from, to: item.to });
+    }
+    animStart = performance.now();
+    sfx.playSlide();
+
+    if (puzzle.moveCount > 0 && !timerRunning && !puzzle.isSolved()) {
+      timerRunning = true;
+      timerHandle = setInterval(() => {
+        elapsedSec++;
+        renderBoard();
+      }, 1000);
+    }
+    requestAnimationFrame(renderBoard);
+
+    if (checkWin && puzzle.isSolved()) {
+      stopTimer();
+      sfx.playWin();
+      setTimeout(onPuzzleWon, 210);
+    }
+  }
+
+  function stopTimer() {
+    timerRunning = false;
+    if (timerHandle) {
+      clearInterval(timerHandle);
+      timerHandle = null;
+    }
+  }
+
+  function startNewGame() {
+    stopTimer();
+    elapsedSec = 0;
+    animMap.clear();
+    puzzle.shuffle();
+    renderBoard();
+  }
+
+  function updateRecordLabel() {
+    const key = `${puzzle.cols}x${puzzle.rows}`;
+    const rec = (config.records || {})[key];
+    if (rec) {
+      const mm = String(Math.floor(rec.seconds / 60)).padStart(2, "0");
+      const ss = String(rec.seconds % 60).padStart(2, "0");
+      recordLabel.textContent = `🏆 Kỷ lục (${key}): ${rec.moves}b (${mm}:${ss})`;
+    } else {
+      recordLabel.textContent = `🏆 Kỷ lục (${key}): --`;
+    }
+  }
+
+  function onPuzzleWon() {
+    const key = `${puzzle.cols}x${puzzle.rows}`;
+    config.records = config.records || {};
+    const prev = config.records[key];
+    let isNew = false;
+    if (!prev || puzzle.moveCount < prev.moves) {
+      config.records[key] = { moves: puzzle.moveCount, seconds: elapsedSec };
+      isNew = true;
+      saveConfig();
+      updateRecordLabel();
+    }
+    const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
+    const ss = String(elapsedSec % 60).padStart(2, "0");
+    document.getElementById("winStats").innerHTML =
+      `Bức tranh: <b>${currentTitle}</b><br>` +
+      `Số bước đi: <b>${puzzle.moveCount} bước</b><br>` +
+      `Thời gian: <b>${mm}:${ss}</b>`;
+    document.getElementById("winBadge").textContent =
+      isNew ? "🏆 Kỷ lục mới về số bước đi!" : "";
+    document.getElementById("winModal").classList.add("open");
+  }
+
+  /* --- Touch & Pointer Input on Board (Tap + Swipe + Hold Reference) --- */
+  let touchStartPt = null;
+  let touchSwiped = false;
+
+  function posAtPoint(x, y) {
+    if (!cachedGeo) return null;
+    for (const [r, c] of puzzle.allPositions()) {
+      const cr = cellRect(r, c, cachedGeo);
+      if (x >= cr.x && x <= cr.x + cr.w && y >= cr.y && y <= cr.y + cr.h) {
+        return [r, c];
+      }
+    }
+    return null;
+  }
+
+  function inRect(x, y, r) {
+    return r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  }
+
+  boardCanvas.addEventListener("pointerdown", (e) => {
+    const rect = boardCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    if (cachedGeo && inRect(x, y, cachedGeo.refRect)) {
+      peekFull = true;
+      renderBoard();
+      return;
+    }
+    touchStartPt = { x, y };
+    touchSwiped = false;
+  });
+
+  boardCanvas.addEventListener("pointermove", (e) => {
+    if (!touchStartPt || touchSwiped) return;
+    const rect = boardCanvas.getBoundingClientRect();
+    const dx = (e.clientX - rect.left) - touchStartPt.x;
+    const dy = (e.clientY - rect.top) - touchStartPt.y;
+    if (Math.hypot(dx, dy) >= 22) {
+      touchSwiped = true;
+      let move = null;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        move = puzzle.slideDirection(0, dx > 0 ? 1 : -1);
+      } else {
+        move = puzzle.slideDirection(dy > 0 ? 1 : -1, 0);
+      }
+      if (move) triggerSlideAnimation(move);
+    }
+  });
+
+  function endBoardPointer(e) {
+    if (peekFull) {
+      peekFull = false;
+      renderBoard();
+    }
+    if (touchStartPt && !touchSwiped && e) {
+      const rect = boardCanvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const hit = posAtPoint(x, y);
+      if (hit && puzzle.canSlide(hit[0], hit[1])) {
+        const move = puzzle.slideAt(hit[0], hit[1], true);
+        if (move) triggerSlideAnimation(move);
+      }
+    }
+    touchStartPt = null;
+    touchSwiped = false;
+  }
+  boardCanvas.addEventListener("pointerup", endBoardPointer);
+  boardCanvas.addEventListener("pointercancel", () => endBoardPointer(null));
+
+  /* --- Interactive Touch Cropper Modal (1-finger Pan + 2-finger Pinch + Rotate) --- */
+  const cropModal = document.getElementById("cropModal");
+  const cropCanvas = document.getElementById("cropCanvas");
+  const cctx = cropCanvas.getContext("2d");
+  const cropSlider = document.getElementById("cropSlider");
+
+  let cropWorkingImg = null;
+  let cropPendingTitle = "";
+  let cropScalePct = 100;
+  let cropCenter = { x: 0.5, y: 0.5 };
+  const activePointers = new Map();
+  let lastPinchDist = null;
+  let lastDragPt = null;
+
+  function openCropModal(img, title) {
+    cropWorkingImg = img;
+    cropPendingTitle = title || currentTitle;
+    cropScalePct = 100;
+    cropCenter = { x: 0.5, y: 0.5 };
+    cropSlider.value = "100";
+    document.getElementById("cropHeaderTitle").textContent =
+      `✂️ Căn chỉnh ảnh (${puzzle.cols}×${puzzle.rows})`;
+    cropModal.classList.add("open");
+    requestAnimationFrame(renderCropCanvas);
+  }
+
+  function getCropRectInImage() {
+    const iw = cropWorkingImg.width, ih = cropWorkingImg.height;
+    const ratio = puzzle.cols / puzzle.rows;
+    const maxW = (iw / ih > ratio) ? ih * ratio : iw;
+    const maxH = (iw / ih > ratio) ? ih : iw / ratio;
+    const f = cropScalePct / 100;
+    const cw = Math.max(16, maxW * f);
+    const ch = Math.max(16, maxH * f);
+    let cx = cropCenter.x * iw;
+    let cy = cropCenter.y * ih;
+    cx = Math.max(cw / 2, Math.min(iw - cw / 2, cx));
+    cy = Math.max(ch / 2, Math.min(ih - ch / 2, cy));
+    cropCenter.x = cx / iw;
+    cropCenter.y = cy / ih;
+    return { x: cx - cw / 2, y: cy - ch / 2, w: cw, h: ch };
+  }
+
+  function getCropDisplayRect(W, H) {
+    const pad = 12;
+    const aw = Math.max(40, W - pad * 2);
+    const ah = Math.max(40, H - pad * 2);
+    const s = Math.min(aw / cropWorkingImg.width, ah / cropWorkingImg.height);
+    const dw = cropWorkingImg.width * s;
+    const dh = cropWorkingImg.height * s;
+    return { x: (W - dw) / 2, y: (H - dh) / 2, w: dw, h: dh };
+  }
+
+  function renderCropCanvas() {
+    if (!cropWorkingImg || !cropModal.classList.contains("open")) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = cropCanvas.getBoundingClientRect();
+    const W = Math.max(10, rect.width);
+    const H = Math.max(10, rect.height);
+    cropCanvas.width = Math.round(W * dpr);
+    cropCanvas.height = Math.round(H * dpr);
+
+    cctx.save();
+    cctx.scale(dpr, dpr);
+    cctx.fillStyle = "#1E222B";
+    cctx.fillRect(0, 0, W, H);
+
+    const disp = getCropDisplayRect(W, H);
+    cctx.drawImage(cropWorkingImg, disp.x, disp.y, disp.w, disp.h);
+
+    const cr = getCropRectInImage();
+    const sx = disp.w / cropWorkingImg.width;
+    const sy = disp.h / cropWorkingImg.height;
+    const ux = disp.x + cr.x * sx;
+    const uy = disp.y + cr.y * sy;
+    const uw = cr.w * sx;
+    const uh = cr.h * sy;
+
+    // Dim outside crop box
+    cctx.fillStyle = "rgba(0,0,0,0.62)";
+    cctx.fillRect(disp.x, disp.y, disp.w, uy - disp.y);
+    cctx.fillRect(disp.x, uy + uh, disp.w, (disp.y + disp.h) - (uy + uh));
+    cctx.fillRect(disp.x, uy, ux - disp.x, uh);
+    cctx.fillRect(ux + uw, uy, (disp.x + disp.w) - (ux + uw), uh);
+
+    // Tile grid preview
+    cctx.strokeStyle = "rgba(255,255,255,0.45)";
+    cctx.lineWidth = 1;
+    cctx.setLineDash([4, 4]);
+    for (let c = 1; c < puzzle.cols; c++) {
+      const lx = ux + (uw * c) / puzzle.cols;
+      cctx.beginPath(); cctx.moveTo(lx, uy); cctx.lineTo(lx, uy + uh); cctx.stroke();
+    }
+    for (let r = 1; r < puzzle.rows; r++) {
+      const ly = uy + (uh * r) / puzzle.rows;
+      cctx.beginPath(); cctx.moveTo(ux, ly); cctx.lineTo(ux + uw, ly); cctx.stroke();
+    }
+    cctx.setLineDash([]);
+
+    cctx.strokeStyle = "#FFD54F";
+    cctx.lineWidth = 2.2;
+    cctx.strokeRect(ux, uy, uw, uh);
+    cctx.restore();
+  }
+
+  cropCanvas.addEventListener("pointerdown", (e) => {
+    cropCanvas.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 1) {
+      lastDragPt = { x: e.clientX, y: e.clientY };
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+  });
+
+  cropCanvas.addEventListener("pointermove", (e) => {
+    if (!activePointers.has(e.pointerId) || !cropWorkingImg) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const rect = cropCanvas.getBoundingClientRect();
+    const disp = getCropDisplayRect(rect.width, rect.height);
+
+    if (activePointers.size === 1 && lastDragPt) {
+      const dx = e.clientX - lastDragPt.x;
+      const dy = e.clientY - lastDragPt.y;
+      lastDragPt = { x: e.clientX, y: e.clientY };
+      cropCenter.x += dx / Math.max(1, disp.w);
+      cropCenter.y += dy / Math.max(1, disp.h);
+      renderCropCanvas();
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (lastPinchDist && lastPinchDist > 10) {
+        const ratio = lastPinchDist / Math.max(10, dist);
+        cropScalePct = Math.max(25, Math.min(100, Math.round(cropScalePct * ratio)));
+        cropSlider.value = String(cropScalePct);
+        renderCropCanvas();
+      }
+      lastPinchDist = dist;
+    }
+  });
+
+  function clearCropPointer(e) {
+    activePointers.delete(e.pointerId);
+    lastPinchDist = null;
+    if (activePointers.size === 1) {
+      const rem = Array.from(activePointers.values())[0];
+      lastDragPt = { x: rem.x, y: rem.y };
+    } else {
+      lastDragPt = null;
+    }
+  }
+  cropCanvas.addEventListener("pointerup", clearCropPointer);
+  cropCanvas.addEventListener("pointercancel", clearCropPointer);
+
+  cropSlider.addEventListener("input", () => {
+    cropScalePct = Number(cropSlider.value);
+    renderCropCanvas();
+  });
+
+  document.getElementById("btnRotate").addEventListener("click", () => {
+    if (!cropWorkingImg) return;
+    const rot = document.createElement("canvas");
+    rot.width = cropWorkingImg.height;
+    rot.height = cropWorkingImg.width;
+    const ctx = rot.getContext("2d");
+    ctx.translate(rot.width / 2, rot.height / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(cropWorkingImg, -cropWorkingImg.width / 2, -cropWorkingImg.height / 2);
+    cropWorkingImg = rot;
+    cropScalePct = 100;
+    cropSlider.value = "100";
+    cropCenter = { x: 0.5, y: 0.5 };
+    renderCropCanvas();
+  });
+
+  document.getElementById("btnCropReset").addEventListener("click", () => {
+    cropScalePct = 100;
+    cropSlider.value = "100";
+    cropCenter = { x: 0.5, y: 0.5 };
+    renderCropCanvas();
+  });
+
+  document.getElementById("btnCropCancel").addEventListener("click", () => {
+    cropModal.classList.remove("open");
+  });
+
+  document.getElementById("btnCropApply").addEventListener("click", () => {
+    if (!cropWorkingImg) return;
+    const cr = getCropRectInImage();
+    const out = document.createElement("canvas");
+    out.width = puzzle.cols * 220;
+    out.height = puzzle.rows * 220;
+    const ctx = out.getContext("2d");
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(cropWorkingImg, cr.x, cr.y, cr.w, cr.h, 0, 0, out.width, out.height);
+
+    rawSourceImg = cropWorkingImg;
+    croppedArtwork = out;
+    currentTitle = cropPendingTitle;
+    config.selectedPreset = "custom";
+    saveConfig();
+
+    // Persist custom image in localStorage so reopening app keeps user's photo
+    try {
+      const saveCvs = document.createElement("canvas");
+      const maxSaveH = 720;
+      const scale = Math.min(1, maxSaveH / out.height);
+      saveCvs.width = Math.round(out.width * scale);
+      saveCvs.height = Math.round(out.height * scale);
+      saveCvs.getContext("2d").drawImage(out, 0, 0, saveCvs.width, saveCvs.height);
+      localStorage.setItem(CUSTOM_IMG_KEY, JSON.stringify({
+        title: currentTitle,
+        dataUrl: saveCvs.toDataURL("image/jpeg", 0.86)
+      }));
+    } catch (_) {}
+
+    refreshPresetDropdown();
+    cropModal.classList.remove("open");
+    startNewGame();
+  });
+
+  /* --- Image Selection Bridge (Native Android Gallery + Browser Fallback) --- */
+  window.onNativeImagePicked = (dataUrl, name) => {
+    loadImageUrl(dataUrl).then((img) => {
+      openCropModal(img, (name || "Ảnh của tôi").slice(0, 18));
+    }).catch(() => {});
+  };
+
+  window.handleAndroidBack = () => {
+    if (cropModal.classList.contains("open")) {
+      cropModal.classList.remove("open");
+      return true;
+    }
+    const winModal = document.getElementById("winModal");
+    if (winModal.classList.contains("open")) {
+      winModal.classList.remove("open");
+      return true;
+    }
+    return false;
+  };
+
+  btnPick.addEventListener("click", () => {
+    if (window.AndroidBridge && window.AndroidBridge.pickImage) {
+      window.AndroidBridge.pickImage();
+    } else {
+      fileInput.value = "";
+      fileInput.click();
+    }
+  });
+
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const stem = file.name.replace(/\.[^.]+$/, "").slice(0, 18) || "Ảnh của tôi";
+      window.onNativeImagePicked(reader.result, stem);
+    };
+    reader.readAsDataURL(file);
+  });
+
+  btnCrop.addEventListener("click", () => {
+    if (rawSourceImg) openCropModal(rawSourceImg, currentTitle);
+  });
+
+  /* --- Toolbar Bindings --- */
+  function refreshPresetDropdown() {
+    presetSelect.innerHTML = "";
+    const hasCustom = !!localStorage.getItem(CUSTOM_IMG_KEY);
+    if (hasCustom) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CUSTOM_IMG_KEY));
+        const opt = document.createElement("option");
+        opt.value = "custom";
+        opt.textContent = `📱 ${saved.title || "Ảnh của tôi"}`;
+        presetSelect.appendChild(opt);
+      } catch (_) {}
+    }
+    for (const p of PRESETS) {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = `🖼️ ${p.title}`;
+      presetSelect.appendChild(opt);
+    }
+    presetSelect.value = config.selectedPreset || "p0";
+  }
+
+  presetSelect.addEventListener("change", async () => {
+    const val = presetSelect.value;
+    if (val === "custom") {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CUSTOM_IMG_KEY));
+        if (saved && saved.dataUrl) {
+          const img = await loadImageUrl(saved.dataUrl);
+          rawSourceImg = img;
+          currentTitle = saved.title || "Ảnh của tôi";
+          croppedArtwork = centerCropToCanvas(img, puzzle.cols, puzzle.rows);
+          config.selectedPreset = "custom";
+          saveConfig();
+          startNewGame();
+          return;
+        }
+      } catch (_) {}
+    }
+    const found = PRESETS.find((x) => x.id === val) || PRESETS[0];
+    const img = await loadImageUrl(found.url);
+    rawSourceImg = img;
+    currentTitle = found.title;
+    croppedArtwork = centerCropToCanvas(img, puzzle.cols, puzzle.rows);
+    config.selectedPreset = found.id;
+    saveConfig();
+    startNewGame();
+  });
+
+  gridSelect.value = `${puzzle.rows}x${puzzle.cols}`;
+  gridSelect.addEventListener("change", () => {
+    const [r, c] = gridSelect.value.split("x").map(Number);
+    config.rows = r;
+    config.cols = c;
+    saveConfig();
+    puzzle = new SlidingPuzzle(r, c);
+    if (rawSourceImg) {
+      croppedArtwork = centerCropToCanvas(rawSourceImg, c, r);
+    }
+    updateRecordLabel();
+    startNewGame();
+  });
+
+  themeSelect.value = config.theme || "Kem Cổ Điển";
+  themeSelect.addEventListener("change", () => {
+    config.theme = themeSelect.value;
+    saveConfig();
+    renderBoard();
+  });
+
+  btnShuffle.addEventListener("click", startNewGame);
+  btnUndo.addEventListener("click", () => {
+    const mv = puzzle.undo();
+    if (mv) triggerSlideAnimation(mv, false);
+  });
+
+  btnNum.addEventListener("click", () => {
+    showNumbers = !showNumbers;
+    btnNum.classList.toggle("active", showNumbers);
+    renderBoard();
+  });
+
+  btnSound.classList.toggle("active", sfx.enabled);
+  btnSound.textContent = sfx.enabled ? "🔊" : "🔇";
+  btnSound.addEventListener("click", () => {
+    sfx.enabled = !sfx.enabled;
+    config.sound = sfx.enabled;
+    btnSound.classList.toggle("active", sfx.enabled);
+    btnSound.textContent = sfx.enabled ? "🔊" : "🔇";
+    saveConfig();
+  });
+
+  const startPeek = (e) => { e.preventDefault(); peekFull = true; renderBoard(); };
+  const stopPeek = () => { if (peekFull) { peekFull = false; renderBoard(); } };
+  btnPeek.addEventListener("pointerdown", startPeek);
+  btnPeek.addEventListener("pointerup", stopPeek);
+  btnPeek.addEventListener("pointercancel", stopPeek);
+  btnPeek.addEventListener("pointerleave", stopPeek);
+
+  document.getElementById("btnWinAdmire").addEventListener("click", () => {
+    document.getElementById("winModal").classList.remove("open");
+  });
+  document.getElementById("btnWinAgain").addEventListener("click", () => {
+    document.getElementById("winModal").classList.remove("open");
+    startNewGame();
+  });
+
+  window.addEventListener("resize", () => {
+    renderBoard();
+    renderCropCanvas();
+  });
+
+  /* --- Initial Boot --- */
+  async function init() {
+    refreshPresetDropdown();
+    updateRecordLabel();
+    if (config.selectedPreset === "custom" && localStorage.getItem(CUSTOM_IMG_KEY)) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CUSTOM_IMG_KEY));
+        const img = await loadImageUrl(saved.dataUrl);
+        rawSourceImg = img;
+        currentTitle = saved.title || "Ảnh của tôi";
+        croppedArtwork = centerCropToCanvas(img, puzzle.cols, puzzle.rows);
+        startNewGame();
+        return;
+      } catch (_) {}
+    }
+    const p = PRESETS.find((x) => x.id === config.selectedPreset) || PRESETS[0];
+    const img = await loadImageUrl(p.url);
+    rawSourceImg = img;
+    currentTitle = p.title;
+    croppedArtwork = centerCropToCanvas(img, puzzle.cols, puzzle.rows);
+    startNewGame();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
